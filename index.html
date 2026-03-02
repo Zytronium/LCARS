@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LCARS INTERFACE — STARFLEET COMPUTER SYSTEM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@300;400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+      :root {
+          --lcars-orange:   #FF9900;
+          --lcars-peach:    #FFCC99;
+          --lcars-red:      #CC6666;
+          --lcars-pink:     #FF6688;
+          --lcars-lilac:    #CC99CC;
+          --lcars-purple:   #9999CC;
+          --lcars-blue:     #6699CC;
+          --lcars-lblue:    #99CCFF;
+          --lcars-tan:      #FFCC66;
+          --lcars-gold:     #FFAA00;
+          --lcars-bg:       #000000;
+          --radius:         28px;
+          --bar-h:          60px;
+          --left-w:         180px;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+          background: var(--lcars-bg);
+          font-family: 'Antonio', sans-serif;
+          color: var(--lcars-orange);
+          min-height: 100vh;
+          overflow-x: hidden;
+          cursor: crosshair;
+      }
+      body::after {
+          content: '';
+          position: fixed; inset: 0;
+          background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.13) 2px,rgba(0,0,0,.13) 4px);
+          pointer-events: none;
+          z-index: 9999;
+      }
+      #lcars-shell {
+          display: grid;
+          grid-template-rows: var(--bar-h) 1fr var(--bar-h);
+          grid-template-columns: var(--left-w) 1fr 120px;
+          min-height: 100vh;
+          gap: 6px;
+          padding: 6px;
+      }
+      /* TOP */
+      #top-left-elbow {
+          grid-column:1; grid-row:1;
+          background: var(--lcars-orange);
+          border-radius: var(--radius) 0 0 0;
+          position: relative; overflow: hidden;
+      }
+      #top-left-elbow::after {
+          content:''; position:absolute; bottom:0; right:-6px;
+          width:20px; height:20px;
+          background:var(--lcars-bg);
+          border-radius:50% 0 0 0;
+          box-shadow:-10px -10px 0 0 var(--lcars-orange);
+      }
+      #top-bar {
+          grid-column:2; grid-row:1;
+          background: var(--lcars-orange);
+          display:flex; align-items:center; padding:0 20px; gap:6px;
+          transition: background .4s;
+      }
+      #top-bar-title {
+          font-size:1.9rem; font-weight:700; letter-spacing:.22em;
+          color:var(--lcars-bg); text-transform:uppercase; white-space:nowrap;
+      }
+      .top-spacer { flex:1; }
+      .stardate-block {
+          display:flex; flex-direction:column; align-items:flex-end;
+          color:var(--lcars-bg); font-size:.62rem; letter-spacing:.12em; text-transform:uppercase;
+      }
+      .stardate-block strong { font-size:1.05rem; font-weight:700; }
+      #top-right-cap {
+          grid-column:3; grid-row:1;
+          background: var(--lcars-lilac);
+          border-radius:0 var(--radius) 0 0;
+          display:flex; align-items:center; justify-content:center;
+          font-size:.62rem; letter-spacing:.1em; color:var(--lcars-bg);
+          text-transform:uppercase; font-weight:700; text-align:center; padding:6px;
+      }
+      /* LEFT NAV */
+      #left-col { grid-column:1; grid-row:2; display:flex; flex-direction:column; gap:6px; }
+      .left-btn {
+          width:100%; display:flex; align-items:center; justify-content:flex-end;
+          padding-right:14px; font-size:.78rem; letter-spacing:.1em; font-weight:700;
+          text-transform:uppercase; color:var(--lcars-bg); cursor:pointer;
+          border:none; outline:none; transition:filter .15s, transform .1s;
+          position:relative; overflow:hidden;
+      }
+      .left-btn:hover { filter:brightness(1.25); transform:scaleX(1.03); }
+      .left-btn:active { transform:scaleX(.96); }
+      .lb-orange  { background:var(--lcars-orange); height:46px; border-radius:var(--radius) 0 0 var(--radius); }
+      .lb-peach   { background:var(--lcars-peach);  height:46px; border-radius:var(--radius) 0 0 var(--radius); }
+      .lb-red     { background:var(--lcars-red);    height:46px; border-radius:var(--radius) 0 0 var(--radius); }
+      .lb-lilac   { background:var(--lcars-lilac);  height:46px; border-radius:var(--radius) 0 0 var(--radius); }
+      .lb-purple  { background:var(--lcars-purple); height:46px; border-radius:var(--radius) 0 0 var(--radius); }
+      .lb-blue    { background:var(--lcars-blue);   height:46px; border-radius:var(--radius) 0 0 var(--radius); }
+      .lb-lblue   { background:var(--lcars-lblue);  height:46px; border-radius:var(--radius) 0 0 var(--radius); }
+      .lb-tan     { background:var(--lcars-tan);    height:46px; border-radius:var(--radius) 0 0 var(--radius); }
+      .lb-gold    { background:var(--lcars-gold);   height:46px; border-radius:var(--radius) 0 0 var(--radius); }
+      .left-divider { height:14px; }
+      /* MAIN */
+      #main { grid-column:2; grid-row:2; display:flex; flex-direction:column; gap:8px; overflow:hidden; }
+      #tabs { display:flex; gap:4px; }
+      .tab {
+          padding:6px 20px; background:var(--lcars-purple); color:var(--lcars-bg);
+          font-family:'Antonio',sans-serif; font-size:.78rem; font-weight:700;
+          letter-spacing:.12em; text-transform:uppercase; border:none; cursor:pointer;
+          border-radius:6px 6px 0 0; transition:background .12s;
+      }
+      .tab:hover { background:var(--lcars-lilac); }
+      .tab.active { background:var(--lcars-orange); }
+      .panel { display:none; flex:1; flex-direction:column; gap:8px; overflow:hidden; }
+      .panel.active { display:flex; }
+      .section-bar {
+          background:var(--lcars-purple); color:var(--lcars-bg);
+          padding:4px 16px; font-size:.68rem; letter-spacing:.2em; font-weight:700;
+          text-transform:uppercase; display:flex; align-items:center; gap:10px; flex-shrink:0;
+      }
+      .section-bar::before {
+          content:''; display:block; width:8px; height:8px; border-radius:50%;
+          background:var(--lcars-bg); animation:blink 1.4s step-end infinite;
+      }
+      .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; flex:1; min-height:0; }
+      .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; flex:1; min-height:0; }
+      .data-box { border:1px solid var(--lcars-purple); padding:12px 16px; background:rgba(102,153,204,.04); overflow:hidden; }
+      .data-box-title { font-size:.6rem; letter-spacing:.2em; color:var(--lcars-purple); text-transform:uppercase; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
+      .data-box-title::after { content:''; flex:1; height:1px; background:var(--lcars-purple); opacity:.4; }
+      .data-value { font-size:2.2rem; font-weight:700; color:var(--lcars-orange); line-height:1; }
+      .data-unit { font-size:.65rem; color:var(--lcars-peach); letter-spacing:.12em; margin-top:4px; text-transform:uppercase; }
+      .warp-display { display:flex; align-items:flex-end; gap:3px; height:54px; margin-top:8px; }
+      .warp-bar { flex:1; border-radius:3px 3px 0 0; min-height:4px; transition:height .3s ease; }
+      .shield-ring-wrap { display:flex; justify-content:center; align-items:center; height:110px; }
+      .shield-ring { width:90px; height:90px; border-radius:50%; position:relative; display:flex; align-items:center; justify-content:center; }
+      .shield-ring svg { position:absolute; top:0; left:0; }
+      .shield-pct { font-size:1.5rem; font-weight:700; color:var(--lcars-lblue); }
+      .shield-label { font-size:.52rem; letter-spacing:.14em; color:var(--lcars-purple); text-transform:uppercase; }
+      .crew-table { width:100%; border-collapse:collapse; font-size:.76rem; }
+      .crew-table th { background:var(--lcars-purple); color:var(--lcars-bg); padding:5px 10px; letter-spacing:.1em; text-transform:uppercase; font-weight:700; text-align:left; }
+      .crew-table td { padding:5px 10px; border-bottom:1px solid rgba(153,153,204,.18); color:var(--lcars-peach); }
+      .crew-table tr:hover td { background:rgba(102,153,204,.07); }
+      .dept-cmd { color:var(--lcars-gold); } .dept-sci { color:var(--lcars-lblue); }
+      .dept-eng { color:var(--lcars-orange); } .dept-med { color:var(--lcars-red); }
+      .dept-sec { color:var(--lcars-lilac); }
+      .status-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+      .s-active { background:#00FF88; box-shadow:0 0 4px #00FF88; }
+      .s-off    { background:var(--lcars-red); }
+      .s-away   { background:var(--lcars-tan); }
+      .log-list { list-style:none; display:flex; flex-direction:column; gap:4px; overflow-y:auto; flex:1; }
+      .log-item { display:flex; gap:12px; align-items:flex-start; padding:4px 10px; border-left:3px solid var(--lcars-purple); font-size:.7rem; }
+      .log-time { color:var(--lcars-purple); white-space:nowrap; font-family:'Share Tech Mono',monospace; }
+      .log-msg  { color:var(--lcars-peach); }
+      .log-item.warn  { border-left-color:var(--lcars-tan); }
+      .log-item.warn .log-msg { color:var(--lcars-tan); }
+      .log-item.alert { border-left-color:var(--lcars-red); }
+      .log-item.alert .log-msg { color:var(--lcars-red); }
+      .sys-row { display:flex; align-items:center; gap:10px; padding:4px 0; border-bottom:1px solid rgba(153,153,204,.12); }
+      .sys-name { font-size:.66rem; letter-spacing:.1em; text-transform:uppercase; color:var(--lcars-peach); width:140px; flex-shrink:0; }
+      .sys-bar-track { flex:1; height:10px; background:rgba(153,153,204,.15); border-radius:2px; overflow:hidden; }
+      .sys-bar-fill { height:100%; border-radius:2px; transition:width .5s ease; }
+      .sys-pct { font-size:.66rem; color:var(--lcars-orange); width:38px; text-align:right; }
+      #star-map { flex:1; background:var(--lcars-bg); border:1px solid var(--lcars-purple); position:relative; overflow:hidden; min-height:240px; }
+      #star-map canvas { display:block; width:100%; height:100%; }
+      .map-overlay { position:absolute; top:10px; right:10px; display:flex; flex-direction:column; gap:5px; z-index:10; }
+      .map-label { background:rgba(0,0,0,.8); border:1px solid var(--lcars-purple); padding:3px 10px; font-size:.62rem; letter-spacing:.12em; color:var(--lcars-purple); text-transform:uppercase; }
+      .map-label strong { color:var(--lcars-orange); }
+      .ctrl-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+      .ctrl-btn {
+          background:var(--lcars-purple); color:var(--lcars-bg); border:none; cursor:pointer;
+          padding:13px 6px; font-family:'Antonio',sans-serif; font-size:.7rem; font-weight:700;
+          letter-spacing:.1em; text-transform:uppercase; border-radius:4px;
+          transition:background .1s,transform .1s,box-shadow .1s; position:relative; overflow:hidden;
+      }
+      .ctrl-btn:hover { background:var(--lcars-lilac); box-shadow:0 0 10px rgba(204,153,204,.4); }
+      .ctrl-btn:active { transform:scale(.94); }
+      .ctrl-btn.orange { background:var(--lcars-orange); }
+      .ctrl-btn.orange:hover { background:var(--lcars-tan); }
+      .ctrl-btn.red    { background:var(--lcars-red); }
+      .ctrl-btn.red:hover { background:var(--lcars-pink); }
+      .ctrl-btn.blue   { background:var(--lcars-blue); }
+      .ctrl-btn.blue:hover { background:var(--lcars-lblue); }
+      .ctrl-slider-wrap { display:flex; flex-direction:column; gap:4px; }
+      .ctrl-slider-label { display:flex; justify-content:space-between; font-size:.65rem; letter-spacing:.1em; text-transform:uppercase; color:var(--lcars-peach); }
+      .ctrl-slider-label span { color:var(--lcars-orange); font-weight:700; }
+      input[type=range] { -webkit-appearance:none; width:100%; height:8px; border-radius:4px; background:rgba(153,153,204,.2); outline:none; }
+      input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:var(--lcars-orange); cursor:pointer; box-shadow:0 0 8px var(--lcars-orange); }
+      input[type=range].blue-range::-webkit-slider-thumb { background:var(--lcars-lblue); box-shadow:0 0 8px var(--lcars-lblue); }
+      input[type=range].red-range::-webkit-slider-thumb  { background:var(--lcars-red);   box-shadow:0 0 8px var(--lcars-red); }
+      .comm-header { display:flex; gap:8px; align-items:stretch; margin-bottom:8px; }
+      .comm-freq-box { border:1px solid var(--lcars-orange); padding:10px 16px; flex:1; }
+      .comm-freq-label { font-size:.58rem; letter-spacing:.18em; color:var(--lcars-orange); text-transform:uppercase; }
+      .comm-freq-val { font-size:1.7rem; font-weight:700; color:var(--lcars-peach); font-family:'Share Tech Mono',monospace; }
+      .hailing-btn {
+          background:var(--lcars-red); color:var(--lcars-bg); border:none; cursor:pointer;
+          font-family:'Antonio',sans-serif; font-size:.88rem; font-weight:700;
+          letter-spacing:.15em; text-transform:uppercase; padding:0 22px; border-radius:4px;
+          animation:hailpulse 2s ease-in-out infinite;
+      }
+      .hailing-btn:hover { animation:none; background:var(--lcars-pink); }
+      @keyframes hailpulse { 0%,100%{box-shadow:0 0 6px var(--lcars-red);}50%{box-shadow:0 0 20px var(--lcars-red);} }
+      .comm-transcript { border:1px solid rgba(153,153,204,.3); padding:12px; min-height:100px; max-height:180px; overflow-y:auto; font-family:'Share Tech Mono',monospace; font-size:.7rem; color:var(--lcars-peach); line-height:1.7; }
+      .comm-transcript .from-ship { color:var(--lcars-lblue); }
+      .comm-input-row { display:flex; gap:6px; margin-top:8px; }
+      .comm-input { flex:1; background:rgba(153,153,204,.07); border:1px solid var(--lcars-purple); color:var(--lcars-orange); font-family:'Antonio',sans-serif; font-size:.88rem; padding:8px 14px; outline:none; }
+      .comm-input:focus { border-color:var(--lcars-orange); }
+      .comm-send { background:var(--lcars-orange); color:var(--lcars-bg); border:none; cursor:pointer; font-family:'Antonio',sans-serif; font-size:.8rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; padding:8px 16px; }
+      .lcars-alert { border:2px solid var(--lcars-red); padding:5px 12px; color:var(--lcars-red); font-size:.72rem; letter-spacing:.15em; text-transform:uppercase; animation:blink .8s step-end infinite; }
+      /* RIGHT */
+      #right-col { grid-column:3; grid-row:2; display:flex; flex-direction:column; gap:6px; }
+      .right-pip { border-radius:0 var(--radius) var(--radius) 0; display:flex; align-items:center; justify-content:center; writing-mode:vertical-rl; font-size:.6rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--lcars-bg); cursor:pointer; transition:filter .15s; }
+      .right-pip:hover { filter:brightness(1.2); }
+      .rp-o { background:var(--lcars-orange); flex:2; } .rp-p { background:var(--lcars-purple); flex:1; }
+      .rp-r { background:var(--lcars-red);    flex:1; } .rp-l { background:var(--lcars-lilac);  flex:2; }
+      .rp-b { background:var(--lcars-blue);   flex:1; } .rp-lb{ background:var(--lcars-lblue);  flex:1; }
+      .rp-t { background:var(--lcars-tan);    flex:2; }
+      /* BOTTOM */
+      #bot-left-elbow { grid-column:1; grid-row:3; background:var(--lcars-orange); border-radius:0 0 0 var(--radius); position:relative; overflow:hidden; }
+      #bot-left-elbow::after { content:''; position:absolute; top:0; right:-6px; width:20px; height:20px; background:var(--lcars-bg); border-radius:0 0 0 50%; box-shadow:-10px 10px 0 0 var(--lcars-orange); }
+      #bot-bar { grid-column:2; grid-row:3; background:var(--lcars-orange); display:flex; align-items:center; padding:0 20px; gap:16px; }
+      .bot-indicator { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:.52rem; letter-spacing:.1em; color:var(--lcars-bg); text-transform:uppercase; }
+      .indicator-light { width:12px; height:12px; border-radius:50%; }
+      .ind-green  { background:#00FF88; box-shadow:0 0 6px #00FF88; animation:blink 2.5s ease-in-out infinite; }
+      .ind-yellow { background:var(--lcars-tan); }
+      .ind-red    { background:var(--lcars-red); animation:blink .7s step-end infinite; }
+      .ind-blue   { background:var(--lcars-lblue); }
+      .bot-spacer { flex:1; }
+      .bot-sf { font-size:.58rem; letter-spacing:.18em; color:var(--lcars-bg); text-transform:uppercase; font-weight:700; opacity:.7; }
+      #bot-right-cap { grid-column:3; grid-row:3; background:var(--lcars-red); border-radius:0 0 var(--radius) 0; display:flex; align-items:center; justify-content:center; font-size:.6rem; letter-spacing:.06em; color:var(--lcars-bg); text-transform:uppercase; font-weight:700; text-align:center; padding:4px; animation:blink 1.8s step-end infinite; }
+      /* ANIMS */
+      @keyframes blink { 0%,100%{opacity:1;}50%{opacity:0;} }
+      ::-webkit-scrollbar { width:5px; }
+      ::-webkit-scrollbar-thumb { background:var(--lcars-purple); border-radius:3px; }
+  </style>
+</head>
+<body>
+<div id="lcars-shell">
+
+  <div id="top-left-elbow"></div>
+  <div id="top-bar">
+    <div id="top-bar-title">U.S.S. Enterprise — NCC-1701-D</div>
+    <div class="top-spacer"></div>
+    <div class="lcars-alert" id="alert-display">⚠ YELLOW ALERT</div>
+    <div class="stardate-block">
+      <span>Stardate</span>
+      <strong id="stardate-display">47634.44</strong>
+      <span id="clock-display">--:--:--</span>
+    </div>
+  </div>
+  <div id="top-right-cap">LCARS<br>v7.4<br>AUTH</div>
+
+  <!-- LEFT NAV -->
+  <div id="left-col">
+    <button class="left-btn lb-orange" onclick="switchTab('status')">Ship Status</button>
+    <button class="left-btn lb-peach"  onclick="switchTab('navigation')">Navigation</button>
+    <button class="left-btn lb-red"    onclick="switchTab('tactical')">Tactical</button>
+    <button class="left-btn lb-lilac"  onclick="switchTab('comm')">Comm</button>
+    <div class="left-divider"></div>
+    <button class="left-btn lb-purple" onclick="switchTab('crew')">Crew Roster</button>
+    <button class="left-btn lb-blue"   onclick="switchTab('science')">Sciences</button>
+    <div class="left-divider"></div>
+    <button class="left-btn lb-lblue"  onclick="flash(this)">Holodeck</button>
+    <button class="left-btn lb-tan"    onclick="flash(this)">Sickbay</button>
+    <button class="left-btn lb-gold"   onclick="flash(this)">Engineering</button>
+    <div class="left-divider"></div>
+    <button class="left-btn lb-red"    onclick="triggerRedAlert()" id="alert-btn">Red Alert</button>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+    <div id="tabs">
+      <button class="tab active" onclick="switchTab('status')">Systems</button>
+      <button class="tab" onclick="switchTab('navigation')">Navigation</button>
+      <button class="tab" onclick="switchTab('tactical')">Tactical</button>
+      <button class="tab" onclick="switchTab('comm')">Communications</button>
+      <button class="tab" onclick="switchTab('crew')">Crew</button>
+      <button class="tab" onclick="switchTab('science')">Sciences</button>
+    </div>
+
+    <!-- STATUS -->
+    <div class="panel active" id="panel-status">
+      <div class="section-bar">Ship Systems — Primary Status</div>
+      <div class="grid-3">
+        <div class="data-box">
+          <div class="data-box-title">Warp Core Output</div>
+          <div class="data-value" id="warp-output">4.7</div>
+          <div class="data-unit">Cochrane Units × 10⁹</div>
+          <div class="warp-display" id="warp-bars"></div>
+        </div>
+        <div class="data-box">
+          <div class="data-box-title">Shield Integrity</div>
+          <div class="shield-ring-wrap">
+            <div class="shield-ring">
+              <svg width="90" height="90" viewBox="0 0 90 90">
+                <circle cx="45" cy="45" r="38" fill="none" stroke="rgba(102,153,204,.2)" stroke-width="8"/>
+                <circle cx="45" cy="45" r="38" fill="none" stroke="#99CCFF" stroke-width="8"
+                        stroke-dasharray="238.76" stroke-dashoffset="23.88"
+                        stroke-linecap="round" transform="rotate(-90 45 45)" id="shield-arc"/>
+              </svg>
+              <div style="text-align:center">
+                <div class="shield-pct" id="shield-pct">90%</div>
+                <div class="shield-label">Shields</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="data-box">
+          <div class="data-box-title">Hull Integrity</div>
+          <div class="data-value">100</div>
+          <div class="data-unit">Structural Integrity Field</div>
+          <div style="margin-top:12px">
+            <div class="sys-bar-track" style="height:13px">
+              <div class="sys-bar-fill" style="width:100%;background:var(--lcars-lblue)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="section-bar">Subsystem Diagnostics</div>
+      <div style="flex:1;overflow-y:auto;padding:4px 0" id="sys-rows"></div>
+      <div class="section-bar">Recent Alerts</div>
+      <ul class="log-list" id="log-list" style="max-height:130px"></ul>
+    </div>
+
+    <!-- NAVIGATION -->
+    <div class="panel" id="panel-navigation">
+      <div class="section-bar">Navigation — Stellar Cartography</div>
+      <div id="star-map">
+        <canvas id="map-canvas"></canvas>
+        <div class="map-overlay">
+          <div class="map-label">Sector: <strong id="sector-label">001-ALPHA</strong></div>
+          <div class="map-label">Heading: <strong id="heading-label">270° Mark 0°</strong></div>
+          <div class="map-label">Warp Factor: <strong id="warp-label">6</strong></div>
+          <div class="map-label">ETA Stardate: <strong>47638.22</strong></div>
+        </div>
+      </div>
+      <div class="section-bar">Course Control</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;padding:8px 0;flex-shrink:0">
+        <div class="ctrl-slider-wrap">
+          <div class="ctrl-slider-label">Warp Factor <span id="wf-val">6</span></div>
+          <input type="range" min="1" max="9" value="6" oninput="document.getElementById('wf-val').textContent=this.value;document.getElementById('warp-label').textContent=this.value">
+        </div>
+        <div class="ctrl-slider-wrap">
+          <div class="ctrl-slider-label">Heading <span id="hd-val">270</span>°</div>
+          <input type="range" min="0" max="359" value="270" oninput="document.getElementById('hd-val').textContent=this.value;document.getElementById('heading-label').textContent=this.value+'° Mark 0°'">
+        </div>
+        <div class="ctrl-slider-wrap">
+          <div class="ctrl-slider-label">Mark <span id="mk-val">0</span>°</div>
+          <input type="range" min="-90" max="90" value="0" class="blue-range" oninput="document.getElementById('mk-val').textContent=this.value">
+        </div>
+      </div>
+      <div class="ctrl-grid" style="flex-shrink:0">
+        <button class="ctrl-btn orange" onclick="addLog('Warp drive engaged.','');flash(this)">ENGAGE</button>
+        <button class="ctrl-btn" onclick="addLog('All stop. Impulse engines offline.','warn');flash(this)">ALL STOP</button>
+        <button class="ctrl-btn" onclick="flash(this)">REVERSE</button>
+        <button class="ctrl-btn blue" onclick="addLog('Switching to impulse power.','');flash(this)">IMPULSE</button>
+      </div>
+    </div>
+
+    <!-- TACTICAL -->
+    <div class="panel" id="panel-tactical">
+      <div class="section-bar">Tactical Systems</div>
+      <div class="grid-2">
+        <div class="data-box">
+          <div class="data-box-title">Phaser Banks</div>
+          <div id="phaser-banks"></div>
+        </div>
+        <div class="data-box">
+          <div class="data-box-title">Torpedo Inventory</div>
+          <div id="torpedo-inv"></div>
+        </div>
+      </div>
+      <div class="section-bar">Weapons Control</div>
+      <div class="ctrl-grid" style="flex-shrink:0;margin-top:4px">
+        <button class="ctrl-btn red"    onclick="fireWeapon('phaser',this)">FIRE PHASERS</button>
+        <button class="ctrl-btn red"    onclick="fireWeapon('torp',this)">FIRE TORPEDO</button>
+        <button class="ctrl-btn orange" onclick="flash(this)">RAISE SHIELDS</button>
+        <button class="ctrl-btn"        onclick="flash(this)">LOWER SHIELDS</button>
+        <button class="ctrl-btn blue"   onclick="flash(this)">CLOAK</button>
+        <button class="ctrl-btn"        onclick="flash(this)">TARGET LOCK</button>
+        <button class="ctrl-btn"        onclick="flash(this)">EVASIVE</button>
+        <button class="ctrl-btn orange" onclick="flash(this)">SCAN</button>
+      </div>
+      <div class="section-bar">Power Settings</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:8px 0;flex-shrink:0">
+        <div class="ctrl-slider-wrap">
+          <div class="ctrl-slider-label">Phaser Power <span id="ph-val">75</span>%</div>
+          <input type="range" min="0" max="100" value="75" class="red-range" oninput="document.getElementById('ph-val').textContent=this.value">
+        </div>
+        <div class="ctrl-slider-wrap">
+          <div class="ctrl-slider-label">Torpedo Spread <span id="ts-val">3</span></div>
+          <input type="range" min="1" max="10" value="3" oninput="document.getElementById('ts-val').textContent=this.value">
+        </div>
+      </div>
+    </div>
+
+    <!-- COMM -->
+    <div class="panel" id="panel-comm">
+      <div class="section-bar">Subspace Communications</div>
+      <div class="comm-header">
+        <div class="comm-freq-box">
+          <div class="comm-freq-label">Active Frequency</div>
+          <div class="comm-freq-val" id="freq-val">438.792 MHz</div>
+        </div>
+        <div class="comm-freq-box">
+          <div class="comm-freq-label">Encryption</div>
+          <div class="comm-freq-val" style="font-size:1.1rem;color:var(--lcars-purple)">LEVEL-9 AUTH</div>
+        </div>
+        <button class="hailing-btn" onclick="openChannel()">OPEN<br>CHANNEL</button>
+      </div>
+      <div class="section-bar">Transmission Log</div>
+      <div class="comm-transcript" id="comm-transcript">
+        <span class="from-ship">[ENTERPRISE]</span> Starfleet Command, this is the Enterprise.<br>
+        <span style="color:var(--lcars-gold)">[STARFLEET HQ]</span> Enterprise, proceed to coordinates 4-7 Alpha.<br>
+        <span class="from-ship">[ENTERPRISE]</span> Understood. Engaging warp six.<br>
+      </div>
+      <div class="comm-input-row">
+        <input class="comm-input" id="comm-input" type="text" placeholder="Enter transmission…" onkeydown="if(event.key==='Enter')sendComm()">
+        <button class="comm-send" onclick="sendComm()">TRANSMIT</button>
+      </div>
+      <div class="section-bar" style="margin-top:6px">Frequency Presets</div>
+      <div class="ctrl-grid" style="flex-shrink:0;margin-top:4px">
+        <button class="ctrl-btn"        onclick="setFreq('438.792',this)">STARFLEET HQ</button>
+        <button class="ctrl-btn blue"   onclick="setFreq('741.400',this)">KLINGON EMP</button>
+        <button class="ctrl-btn"        onclick="setFreq('256.010',this)">FEDERATION</button>
+        <button class="ctrl-btn orange" onclick="setFreq('911.000',this)">DISTRESS</button>
+      </div>
+    </div>
+
+    <!-- CREW -->
+    <div class="panel" id="panel-crew">
+      <div class="section-bar">Crew Manifest — Active Duty</div>
+      <div style="flex:1;overflow:auto">
+        <table class="crew-table">
+          <thead><tr><th>Name</th><th>Rank</th><th>Department</th><th>Location</th><th>Status</th></tr></thead>
+          <tbody id="crew-tbody"></tbody>
+        </table>
+      </div>
+      <div class="section-bar">Personnel Summary</div>
+      <div class="grid-3" style="flex:none;height:80px;margin-top:4px">
+        <div class="data-box"><div class="data-box-title">Total Crew</div><div class="data-value" style="font-size:1.8rem">1,012</div></div>
+        <div class="data-box"><div class="data-box-title">On Duty</div><div class="data-value" style="font-size:1.8rem;color:var(--lcars-lblue)">847</div></div>
+        <div class="data-box"><div class="data-box-title">Away Teams</div><div class="data-value" style="font-size:1.8rem;color:var(--lcars-tan)">12</div></div>
+      </div>
+    </div>
+
+    <!-- SCIENCE -->
+    <div class="panel" id="panel-science">
+      <div class="section-bar">Sensor Array — Long Range Scan</div>
+      <div class="grid-2">
+        <div class="data-box">
+          <div class="data-box-title">Spatial Anomalies</div>
+          <div id="anomaly-list"></div>
+        </div>
+        <div class="data-box">
+          <div class="data-box-title">Spectral Analysis</div>
+          <canvas id="spectra-canvas" width="300" height="110" style="width:100%;margin-top:8px"></canvas>
+        </div>
+      </div>
+      <div class="section-bar">Sensor Readings</div>
+      <div id="sensor-rows" style="flex:1;overflow-y:auto;padding:4px 0"></div>
+    </div>
+
+  </div><!-- /main -->
+
+  <div id="right-col">
+    <div class="right-pip rp-o">Systems</div>
+    <div class="right-pip rp-p">Alpha</div>
+    <div class="right-pip rp-r">Alert</div>
+    <div class="right-pip rp-l">Ops</div>
+    <div class="right-pip rp-b">Data</div>
+    <div class="right-pip rp-lb">Aux</div>
+    <div class="right-pip rp-t">Eng</div>
+  </div>
+
+  <div id="bot-left-elbow"></div>
+  <div id="bot-bar">
+    <div class="bot-indicator"><div class="indicator-light ind-green"></div><span>Warp Core</span></div>
+    <div class="bot-indicator"><div class="indicator-light ind-blue"></div><span>Life Support</span></div>
+    <div class="bot-indicator"><div class="indicator-light ind-yellow"></div><span>Shields</span></div>
+    <div class="bot-indicator"><div class="indicator-light ind-red"></div><span>Sensors</span></div>
+    <div class="bot-spacer"></div>
+    <div class="bot-sf">Starfleet Library Computer Access &amp; Retrieval System — LCARS 7.4</div>
+  </div>
+  <div id="bot-right-cap" id="bot-cap">⚠ YEL ALT</div>
+
+</div>
+
+<script>
+  // CLOCK & STARDATE
+  function updateClock(){
+    const n=new Date();
+    document.getElementById('clock-display').textContent=
+      String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0');
+    document.getElementById('stardate-display').textContent=(47634.44+(n.getSeconds()+n.getMinutes()*60)/86400).toFixed(2);
+  }
+  setInterval(updateClock,1000); updateClock();
+
+  // TABS
+  const tabNames=['status','navigation','tactical','comm','crew','science'];
+  function switchTab(name){
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',tabNames[i]===name));
+    document.getElementById('panel-'+name).classList.add('active');
+    if(name==='navigation') setTimeout(initMap,50);
+    if(name==='science') setTimeout(drawSpectra,50);
+  }
+
+  // WARP BARS
+  const warpColors=['#FF6688','#CC6666','#FFAA00','#FF9900','#FFCC99','#9999CC','#6699CC','#99CCFF','#CC99CC'];
+  function drawWarpBars(){
+    const c=document.getElementById('warp-bars'); c.innerHTML='';
+    const cur=parseFloat(document.getElementById('warp-output').textContent)||4.7;
+    for(let i=1;i<=9;i++){
+      const d=document.createElement('div'); d.className='warp-bar';
+      d.style.height=((i/9)*80+10)+'%';
+      d.style.background=i<=Math.round(cur)?warpColors[i-1]:'rgba(153,153,204,0.15)';
+      c.appendChild(d);
+    }
+  }
+
+  // SYSTEMS
+  const systems=[
+    {name:'Warp Drive',val:94,col:'var(--lcars-orange)'},{name:'Impulse Engines',val:100,col:'var(--lcars-orange)'},
+    {name:'Deflector Dish',val:87,col:'var(--lcars-lblue)'},{name:'Shields',val:90,col:'var(--lcars-lblue)'},
+    {name:'Phasers',val:100,col:'var(--lcars-red)'},{name:'Torpedoes',val:76,col:'var(--lcars-red)'},
+    {name:'Life Support',val:100,col:'var(--lcars-purple)'},{name:'Sensors',val:82,col:'var(--lcars-purple)'},
+    {name:'Communications',val:95,col:'var(--lcars-lilac)'},{name:'Holodeck Power',val:40,col:'var(--lcars-tan)'},
+  ];
+  function drawSystems(){
+    document.getElementById('sys-rows').innerHTML=systems.map(s=>
+      `<div class="sys-row"><div class="sys-name">${s.name}</div>
+    <div class="sys-bar-track"><div class="sys-bar-fill" style="width:${s.val}%;background:${s.col}"></div></div>
+    <div class="sys-pct">${s.val}%</div></div>`).join('');
+  }
+
+  // LOGS
+  const logs=[
+    {t:'47634.12',cls:'',msg:'All systems nominal. Entering sector 001-Alpha.'},
+    {t:'47634.19',cls:'warn',msg:'Minor plasma leak detected in conduit B-7. Non-critical.'},
+    {t:'47634.28',cls:'warn',msg:'Unidentified vessel on long-range sensors — bearing 215 mark 4.'},
+    {t:'47634.31',cls:'alert',msg:'Yellow alert declared. Shields raised to 90%.'},
+    {t:'47634.38',cls:'',msg:'Class-M planet detected at coordinates 04-7α.'},
+    {t:'47634.44',cls:'',msg:'All decks standing by. Bridge crew at stations.'},
+  ];
+  function drawLog(){
+    document.getElementById('log-list').innerHTML=logs.map(l=>
+      `<li class="log-item ${l.cls}"><span class="log-time">${l.t}</span><span class="log-msg">${l.msg}</span></li>`).join('');
+  }
+  function addLog(msg,cls=''){
+    const d=new Date();
+    logs.unshift({t:(47634.44+d.getSeconds()/86400).toFixed(2),cls,msg});
+    if(logs.length>10)logs.pop();
+    drawLog();
+  }
+
+  // CREW
+  const crew=[
+    {name:'Jean-Luc Picard',rank:'Captain',dept:'cmd',loc:'Bridge',status:'active'},
+    {name:'William T. Riker',rank:'Commander',dept:'cmd',loc:'Bridge',status:'active'},
+    {name:'Data',rank:'Lt. Commander',dept:'sci',loc:'Bridge',status:'active'},
+    {name:'Geordi La Forge',rank:'Lt. Commander',dept:'eng',loc:'Engineering',status:'active'},
+    {name:'Worf',rank:'Lieutenant',dept:'sec',loc:'Bridge',status:'active'},
+    {name:'Deanna Troi',rank:'Commander',dept:'sci',loc:'Bridge',status:'active'},
+    {name:'Beverly Crusher',rank:'Commander (M.D.)',dept:'med',loc:'Sickbay',status:'active'},
+    {name:'Wesley Crusher',rank:'Acting Ensign',dept:'sci',loc:'Bridge',status:'active'},
+    {name:"Miles O'Brien",rank:'Chief Petty Officer',dept:'eng',loc:'Transporter R.',status:'active'},
+    {name:'Guinan',rank:'Civilian',dept:'cmd',loc:'Ten Forward',status:'active'},
+    {name:'Ro Laren',rank:'Ensign',dept:'sec',loc:'Away Team',status:'away'},
+    {name:'Reginald Barclay',rank:'Lieutenant J.G.',dept:'eng',loc:'Holodeck 3',status:'off'},
+  ];
+  function drawCrew(){
+    const deptLabel={cmd:'Command',sci:'Science',eng:'Engineering',med:'Medical',sec:'Security'};
+    document.getElementById('crew-tbody').innerHTML=crew.map(c=>`<tr>
+    <td>${c.name}</td><td>${c.rank}</td>
+    <td class="dept-${c.dept}">${deptLabel[c.dept]}</td>
+    <td>${c.loc}</td>
+    <td><span class="status-dot ${c.status==='active'?'s-active':c.status==='away'?'s-away':'s-off'}"></span>${c.status.toUpperCase()}</td>
+  </tr>`).join('');
+  }
+
+  // TACTICAL
+  function drawTactical(){
+    const banks=['Dorsal Fwd','Dorsal Aft','Ventral Fwd','Ventral Aft','Saucer Port','Saucer Stbd'];
+    const pcts=[100,95,100,88,100,72];
+    document.getElementById('phaser-banks').innerHTML=banks.map((b,i)=>
+      `<div class="sys-row"><div class="sys-name" style="font-size:.6rem">${b}</div>
+    <div class="sys-bar-track"><div class="sys-bar-fill" style="width:${pcts[i]}%;background:var(--lcars-red)"></div></div>
+    <div class="sys-pct">${pcts[i]}%</div></div>`).join('');
+    document.getElementById('torpedo-inv').innerHTML=[{t:'Photon',n:275},{t:'Quantum',n:48},{t:'Probe',n:12}]
+      .map(t=>`<div class="sys-row"><div class="sys-name">${t.t}</div><div class="data-value" style="font-size:1.4rem;color:var(--lcars-red)">${t.n}</div></div>`).join('');
+  }
+
+  // SCIENCE
+  function drawAnomalies(){
+    const a=[{name:'Tachyon Eddy',bearing:'215 mark 4',mag:'3.2'},{name:'Tetryon Field',bearing:'090 mark 12',mag:'1.7'},{name:'Quantum Singularity',bearing:'007 mark −2',mag:'8.1'}];
+    document.getElementById('anomaly-list').innerHTML=a.map(x=>
+      `<div class="sys-row"><div style="flex:1"><div style="font-size:.72rem;color:var(--lcars-peach)">${x.name}</div>
+    <div style="font-size:.58rem;color:var(--lcars-purple);letter-spacing:.1em">BEARING ${x.bearing}</div></div>
+    <div style="color:var(--lcars-tan);font-size:1.1rem;font-weight:700">${x.mag}</div></div>`).join('');
+  }
+  function drawSpectra(){
+    const c=document.getElementById('spectra-canvas');
+    const ctx=c.getContext('2d');
+    ctx.clearRect(0,0,c.width,c.height);
+    const cols=['#CC6666','#FF9900','#FFCC99','#FFCC66','#99CCFF','#6699CC','#9999CC','#CC99CC'];
+    const bars=60;
+    for(let i=0;i<bars;i++){
+      const x=i/bars;
+      const h=(0.3+Math.random()*0.5+(x>0.4&&x<0.6?.2:0))*c.height;
+      ctx.fillStyle=cols[Math.floor(i/bars*cols.length)];
+      ctx.fillRect(i*(c.width/bars),c.height-h,c.width/bars-1,h);
+    }
+  }
+  function drawSensorRows(){
+    const s=[
+      {name:'Graviton Field',val:'0.02 G',col:'var(--lcars-purple)'},
+      {name:'Neutrino Flux',val:'1.7 × 10⁶',col:'var(--lcars-lblue)'},
+      {name:'Radiation Level',val:'0.003 Sv',col:'var(--lcars-orange)'},
+      {name:'Magnetic Variance',val:'±0.4 μT',col:'var(--lcars-peach)'},
+      {name:'Dark Matter Density',val:'trace',col:'var(--lcars-lilac)'},
+      {name:'Subspace Stress',val:'nominal',col:'var(--lcars-orange)'},
+    ];
+    document.getElementById('sensor-rows').innerHTML=s.map(x=>
+      `<div class="sys-row"><div class="sys-name">${x.name}</div>
+    <div style="font-size:.9rem;font-weight:700;color:${x.col};flex:1">${x.val}</div></div>`).join('');
+  }
+
+  // STAR MAP
+  let mapStars=[],mapRunning=false;
+  function initMap(){
+    const canvas=document.getElementById('map-canvas');
+    const wrap=document.getElementById('star-map');
+    canvas.width=wrap.clientWidth; canvas.height=wrap.clientHeight;
+    if(!mapStars.length) for(let i=0;i<220;i++) mapStars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.8+.3,b:Math.random()});
+    if(!mapRunning){ mapRunning=true; requestAnimationFrame(drawMap); }
+  }
+  function drawMap(t){
+    const canvas=document.getElementById('map-canvas');
+    if(!canvas||!canvas.getContext) return;
+    const ctx=canvas.getContext('2d');
+    const W=canvas.width,H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(102,153,204,.1)'; ctx.lineWidth=1;
+    for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    mapStars.forEach(s=>{
+      ctx.beginPath(); ctx.arc(s.x*W,s.y*H,s.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,255,255,${0.3+s.b*0.7*Math.abs(Math.sin(t*.0008+s.b*10))})`;
+      ctx.fill();
+    });
+    const cx=W*.5,cy=H*.5;
+    // Range rings
+    ctx.strokeStyle='rgba(255,153,0,.2)'; ctx.lineWidth=1;
+    [25,50,80,110].forEach(r=>{ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();});
+    // Sweep
+    const ang=(t*.0007)%(Math.PI*2);
+    for(let a=0;a<Math.PI*.6;a+=0.03){
+      const aa=ang-a;
+      ctx.strokeStyle=`rgba(255,153,0,${Math.max(0,(1-a/(Math.PI*.6))*.15)})`;
+      ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(cx,cy);
+      ctx.lineTo(cx+Math.cos(aa)*120,cy+Math.sin(aa)*120); ctx.stroke();
+    }
+    ctx.strokeStyle='rgba(255,153,0,.7)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.lineTo(cx+Math.cos(ang)*120,cy+Math.sin(ang)*120); ctx.stroke();
+    // Ship
+    ctx.fillStyle='#FF9900'; ctx.beginPath(); ctx.arc(cx,cy,5,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(255,153,0,.4)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(cx,cy,10,0,Math.PI*2); ctx.stroke();
+    // Destination
+    const dx=cx+60,dy=cy-35;
+    ctx.fillStyle=var_red; ctx.beginPath(); ctx.arc(dx,dy,4,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(204,102,102,.5)'; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(dx,dy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='rgba(255,204,153,.8)'; ctx.font='bold 9px Antonio'; ctx.fillText('DEST',dx+7,dy+3);
+    if(document.getElementById('panel-navigation').classList.contains('active')) requestAnimationFrame(drawMap);
+    else mapRunning=false;
+  }
+  const var_red='#CC6666';
+
+  // COMM
+  function setFreq(f,btn){ document.getElementById('freq-val').textContent=f+' MHz'; }
+  function openChannel(){
+    addLog('Hailing frequency open — channel active.','warn');
+    const t=document.getElementById('comm-transcript');
+    t.innerHTML+=`<span style="color:var(--lcars-tan)">[SYSTEM]</span> Channel open on ${document.getElementById('freq-val').textContent}<br>`;
+    t.scrollTop=t.scrollHeight;
+  }
+  function sendComm(){
+    const inp=document.getElementById('comm-input');
+    const msg=inp.value.trim(); if(!msg)return;
+    const t=document.getElementById('comm-transcript');
+    t.innerHTML+=`<span class="from-ship">[ENTERPRISE]</span> ${msg}<br>`;
+    t.scrollTop=t.scrollHeight; inp.value='';
+    setTimeout(()=>{
+      const r=['Understood, Enterprise. Stand by.','Signal received. Awaiting confirmation.','Transmission acknowledged.','Please repeat that, Enterprise.'];
+      t.innerHTML+=`<span style="color:var(--lcars-gold)">[STARFLEET HQ]</span> ${r[Math.floor(Math.random()*r.length)]}<br>`;
+      t.scrollTop=t.scrollHeight;
+    },1200);
+  }
+
+  // RED ALERT
+  let redAlert=false;
+  function triggerRedAlert(){
+    redAlert=!redAlert;
+    document.getElementById('alert-btn').textContent=redAlert?'Cancel Alert':'Red Alert';
+    if(redAlert){
+      document.body.style.setProperty('--lcars-orange','#FF3300');
+      document.getElementById('top-bar').style.background='#CC6666';
+      document.getElementById('alert-display').textContent='⚠ RED ALERT';
+      document.getElementById('bot-right-cap').textContent='⚠ RED ALT';
+      addLog('RED ALERT declared. All hands to battle stations!','alert');
+    } else {
+      document.body.style.setProperty('--lcars-orange','#FF9900');
+      document.getElementById('top-bar').style.background='';
+      document.getElementById('alert-display').textContent='⚠ YELLOW ALERT';
+      document.getElementById('bot-right-cap').textContent='⚠ YEL ALT';
+      addLog('Alert status reduced to Yellow.','warn');
+    }
+  }
+  function fireWeapon(type,btn){
+    flash(btn);
+    addLog(type==='phaser'?'Phasers fired — target acquired.':'Photon torpedo launched — impact in 4.2 seconds.','alert');
+  }
+  function flash(btn){
+    const orig=btn.style.opacity;
+    btn.style.opacity='.4';
+    setTimeout(()=>btn.style.opacity=orig,200);
+  }
+
+  // FLUCTUATIONS
+  function fluctuate(){
+    const wo=document.getElementById('warp-output');
+    let v=parseFloat(wo.textContent);
+    v=Math.max(1,Math.min(9,v+(Math.random()-.5)*.2));
+    wo.textContent=v.toFixed(1);
+    drawWarpBars();
+    const sp=document.getElementById('shield-pct');
+    let sv=parseInt(sp.textContent);
+    sv=Math.max(60,Math.min(100,sv+(Math.random()>.8?-1:0)));
+    sp.textContent=sv+'%';
+    document.getElementById('shield-arc').setAttribute('stroke-dashoffset',(238.76*(1-sv/100)).toFixed(2));
+  }
+  setInterval(fluctuate,2500);
+
+  // INIT
+  drawWarpBars();
+  drawSystems();
+  drawLog();
+  drawCrew();
+  drawTactical();
+  drawAnomalies();
+  drawSensorRows();
+
+  console.log("Made 100% by Claude.ai");
+
+</script>
+</body>
+</html>
